@@ -13,7 +13,7 @@ from .api import (
     PanasonicMaintenanceError,
     PanasonicVersionUnsupportedError,
 )
-from .const import EOJ_FRIDGE
+from .const import EOJ_FRIDGE, EOJ_RICE_COOKER
 
 _LOGGER = logging.getLogger(__name__)
 _AI_ECONAVI_CONDITION_KINDS = ("house_sitting", "pre_cooling", "winter_setting")
@@ -189,6 +189,82 @@ class RefrigeratorHandler(BaseApplianceHandler):
             "ai_econavi_conditions": ai_econavi_conditions,
         }
 
+class RiceCookerHandler(BaseApplianceHandler):
+    """炊飯器（EOJ: 03BB）専用のAPIハンドラー"""
+
+    @staticmethod
+    def adapt_error_info(raw_error_info: Any) -> dict[str, Any]:
+        """Convert RCOperationStatusEntity.errorInfo into coordinator error_info format."""
+        if not isinstance(raw_error_info, dict) or not raw_error_info:
+            return {
+                "errors": [],
+                "error_codes": [],
+                "error_messages": [],
+                "error_count": 0,
+                "has_error": False,
+            }
+
+        err_type = str(raw_error_info.get("deviceErrorType") or "").strip()
+        err_num = raw_error_info.get("deviceErrorNumber")
+        err_title = str(raw_error_info.get("deviceErrorTitle") or "").strip()
+        err_message = str(raw_error_info.get("deviceErrorMessage") or "").strip()
+        err_image_url = str(raw_error_info.get("deviceErrorImageUrl") or "").strip()
+
+        if isinstance(err_num, int) and not isinstance(err_num, bool):
+            error_code = f"{err_type}{err_num:02d}" if (err_num > 0 or err_type) else ""
+        else:
+            error_code = err_type
+
+        display_message = err_message or err_title
+        if not error_code and not display_message:
+            return {
+                "errors": [],
+                "error_codes": [],
+                "error_messages": [],
+                "error_count": 0,
+                "has_error": False,
+            }
+
+        error_item: dict[str, Any] = {
+            "error_code": error_code,
+            "error_message": display_message,
+            "error_title": err_title,
+        }
+        if err_image_url:
+            error_item["image_url"] = err_image_url
+
+        errors = [error_item]
+        return {
+            "errors": errors,
+            "error_codes": [error_code] if error_code else [],
+            "error_messages": [display_message] if display_message else [],
+            "error_count": 1,
+            "has_error": True,
+        }
+
+    async def fetch_all_data(
+        self,
+        appliance_id: str,
+        push_term_id: str = "",
+        *,
+        cached_mac_address: str | None = None,
+    ) -> dict[str, Any]:
+        """炊飯器の運転状態を取得し、共通データ形式へ整形する。"""
+        op_status = await self.api.async_get_rc_operation_status(appliance_id)
+        if not isinstance(op_status, dict):
+            op_status = {}
+
+        error_info = self.adapt_error_info(op_status.get("errorInfo"))
+
+        return {
+            "operation_status": op_status,
+            "device_status": op_status,
+            "notification_settings": {},
+            "electricity": {},
+            "error_info": error_info,
+        }
+
+
 class DefaultApplianceHandler(BaseApplianceHandler):
     """未対応の eoj 向けフォールバックハンドラー"""
 
@@ -212,6 +288,7 @@ class APIHandlerFactory:
 
     _HANDLERS: dict[str, type[BaseApplianceHandler]] = {
         EOJ_FRIDGE: RefrigeratorHandler,
+        EOJ_RICE_COOKER: RiceCookerHandler,
     }
 
     @classmethod

@@ -26,7 +26,7 @@ from .cooling_assist import (
     get_cooling_assist_bounds,
     get_default_cooling_assist_time,
 )
-from .handlers import APIHandlerFactory
+from .handlers import APIHandlerFactory, RiceCookerHandler
 
 if TYPE_CHECKING:
     from .data import PanasonicConfigEntry
@@ -385,6 +385,17 @@ class PanasonicDataUpdateCoordinator(DataUpdateCoordinator):
         raw_errors = raw_error_info.get("errors")
         if not isinstance(raw_errors, list):
             raw_errors = raw_error_info.get("error_list")
+        if not isinstance(raw_errors, list) and any(
+            key in raw_error_info
+            for key in (
+                "deviceErrorType",
+                "deviceErrorNumber",
+                "deviceErrorTitle",
+                "deviceErrorMessage",
+                "deviceErrorImageUrl",
+            )
+        ):
+            raw_errors = RiceCookerHandler.adapt_error_info(raw_error_info)["errors"]
 
         active_errors = cls.filter_active_errors(raw_errors)
         error_codes = [

@@ -22,11 +22,5 @@
     "rice": 80,
     "water": 100
   },
-  "errorInfo": {
-    "deviceErrorNumber": 0,
-    "deviceErrorType": "",
-    "deviceErrorTitle": "",
-    "deviceErrorMessage": "",
-    "deviceErrorImageUrl": ""
-  }
+  "errorInfo": null
 }
