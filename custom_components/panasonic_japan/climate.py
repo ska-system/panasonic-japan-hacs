@@ -58,13 +58,16 @@ class PanasonicClimate(PanasonicEntity, ClimateEntity):
     _attr_translation_key = "panasonic_fridge"
     _attr_supported_features = ClimateEntityFeature.PRESET_MODE
     _attr_hvac_modes = [HVACMode.AUTO]
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_preset_modes = ["off", "quench", "cold", "frozen"]
 
     def __init__(self, coordinator: PanasonicDataUpdateCoordinator) -> None:
         """Initialize the climate entity."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.appliance_id}_climate"
+        # Backward compatibility for HA Core < 2026.11 where native_temperature_unit does not exist.
+        if not hasattr(ClimateEntity, "native_temperature_unit"):
+            self._attr_temperature_unit = self._attr_native_temperature_unit
 
     @property
     def hvac_mode(self) -> HVACMode:
