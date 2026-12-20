@@ -2,6 +2,8 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
+from homeassistant.components.climate import ClimateEntity
+from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -301,3 +303,21 @@ async def test_climate_cooling_assist(mock_coordinator):
     # Entity service call async_cooling_assist
     await climate.async_cooling_assist("quench", 7, 20)
     mock_coordinator.async_control_cooling_assist.assert_called_with("quench", 7, 20)
+
+
+def test_climate_uses_native_temperature_unit_without_deprecated_attr(mock_coordinator):
+    """Ensure PanasonicClimate uses _attr_native_temperature_unit and avoids deprecation on HA 2026.11+."""
+    assert PanasonicClimate._attr_native_temperature_unit == UnitOfTemperature.CELSIUS
+    assert "_attr_temperature_unit" not in PanasonicClimate.__dict__
+    assert "temperature_unit" not in PanasonicClimate.__dict__
+
+    # On HA Core >= 2026.11 (where ClimateEntity defines native_temperature_unit),
+    # _attr_temperature_unit must not be set on either class or instance.
+    with patch.object(ClimateEntity, "native_temperature_unit", UnitOfTemperature.CELSIUS, create=True):
+        climate_modern = PanasonicClimate(mock_coordinator)
+        assert climate_modern._attr_native_temperature_unit == UnitOfTemperature.CELSIUS
+        assert "_attr_temperature_unit" not in climate_modern.__dict__
+
+    # On HA Core < 2026.11 (like 2026.8.2 in test env), temperature_unit still resolves cleanly.
+    climate_legacy = PanasonicClimate(mock_coordinator)
+    assert climate_legacy.temperature_unit == UnitOfTemperature.CELSIUS
