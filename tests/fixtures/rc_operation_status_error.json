@@ -1,0 +1,32 @@
+{
+  "status": {
+    "id": 1,
+    "name": "待機"
+  },
+  "time": "00:00",
+  "reservationChangeableTime": "",
+  "isChildLock": false,
+  "notEnoughRice": false,
+  "notEnoughWater": true,
+  "cookingProperties": {
+    "courseName": "銀シャリ・ふつう",
+    "howToCookId": 1,
+    "riceBrandId": 10,
+    "riceTypeId": 1,
+    "settingVolume": 2.0,
+    "volume": 2.0,
+    "waterVolume": 200,
+    "recipeName": ""
+  },
+  "remainingAmount": {
+    "rice": 80,
+    "water": 10
+  },
+  "errorInfo": {
+    "deviceErrorNumber": 10,
+    "deviceErrorType": "U",
+    "deviceErrorTitle": "ふたが開いています",
+    "deviceErrorMessage": "ふたをしっかり閉めてください",
+    "deviceErrorImageUrl": "https://example.invalid/errors/u10.png"
+  }
+}

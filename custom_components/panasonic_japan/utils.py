@@ -6,6 +6,7 @@ from .const import (
     AUTH0_DOMAIN,
     AUTH0_TOKEN_URL,
     EOJ_FRIDGE,
+    EOJ_RICE_COOKER,
     KAPF_API_BASE_URL,
 )
 
@@ -18,6 +19,11 @@ def normalize_eoj(eoj: str | None) -> str:
 def is_fridge_eoj(eoj: str | None) -> bool:
     """Return True if the EOJ corresponds to a supported refrigerator."""
     return normalize_eoj(eoj) == EOJ_FRIDGE
+
+
+def is_rice_cooker_eoj(eoj: str | None) -> bool:
+    """Return True if the EOJ corresponds to a supported rice cooker."""
+    return normalize_eoj(eoj) == EOJ_RICE_COOKER
 
 
 def encode_appliance_id(appliance_id: str) -> str:

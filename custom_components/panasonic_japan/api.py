@@ -417,6 +417,15 @@ class PanasonicAPI:
         res = await self._make_kapf_request("GET", "device/registered", params=params)
         return res if isinstance(res, dict) else {}
 
+    async def async_get_rc_operation_status(self, appliance_id: str) -> dict[str, Any]:
+        """POST rc/devices/properties/operationStatus — get rice cooker operation status."""
+        res = await self._make_kapf_request(
+            "POST",
+            "rc/devices/properties/operationStatus",
+            json_payload={"applianceId": appliance_id},
+        )
+        return res if isinstance(res, dict) else {}
+
     async def get_device_status(self, appliance_id: str) -> dict[str, Any]:
         """Get device status."""
         url = device_url(appliance_id, "status")

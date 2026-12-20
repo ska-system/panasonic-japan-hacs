@@ -4,6 +4,11 @@ from pathlib import Path
 from unittest.mock import MagicMock
 import pytest
 
+from custom_components.panasonic_japan.binary_sensor import (
+    RICE_COOKER_BINARY_SENSORS,
+    PanasonicDeviceErrorBinarySensor,
+    PanasonicRiceCookerBinarySensor,
+)
 from custom_components.panasonic_japan.button import CoolingAssistButton
 from custom_components.panasonic_japan.climate import PanasonicClimate
 from custom_components.panasonic_japan.number import NUMBERS, PanasonicNumber
@@ -14,6 +19,8 @@ from custom_components.panasonic_japan.sensor import (
     PanasonicFirmwareSensor,
     PanasonicCoolovenStateSensor,
     PanasonicDoorOpenSensor,
+    PanasonicRiceCookerStatusSensor,
+    PanasonicRiceCookerTimeSensor,
 )
 from custom_components.panasonic_japan.switch import SWITCHES, PanasonicSwitch
 
@@ -78,9 +85,15 @@ def test_no_hardcoded_entity_names(mock_coordinator):
         PanasonicFirmwareSensor(mock_coordinator),
         PanasonicCoolovenStateSensor(mock_coordinator),
         PanasonicDoorOpenSensor(mock_coordinator),
+        PanasonicRiceCookerStatusSensor(mock_coordinator),
+        PanasonicRiceCookerTimeSensor(mock_coordinator),
+        PanasonicDeviceErrorBinarySensor(mock_coordinator),
         CoolingAssistButton(mock_coordinator),
         PanasonicClimate(mock_coordinator),
     ]
+
+    for bin_desc in RICE_COOKER_BINARY_SENSORS:
+        entities.append(PanasonicRiceCookerBinarySensor(mock_coordinator, bin_desc))
 
     for switch_desc in SWITCHES:
         entities.append(PanasonicSwitch(mock_coordinator, switch_desc))
@@ -111,6 +124,8 @@ def test_entity_translation_keys_exist_in_strings(mock_coordinator):
         PanasonicFirmwareSensor(mock_coordinator),
         PanasonicCoolovenStateSensor(mock_coordinator),
         PanasonicDoorOpenSensor(mock_coordinator),
+        PanasonicRiceCookerStatusSensor(mock_coordinator),
+        PanasonicRiceCookerTimeSensor(mock_coordinator),
     ]
     for entity in sensor_entities:
         key = entity.translation_key
@@ -119,6 +134,22 @@ def test_entity_translation_keys_exist_in_strings(mock_coordinator):
             sensors_dict = d.get("sensor", {})
             assert key in sensors_dict, f"Sensor translation key '{key}' missing from {dict_name}.json"
             assert "name" in sensors_dict[key], f"Sensor '{key}' missing 'name' in {dict_name}.json"
+
+    # 1b. Binary Sensors
+    binary_sensor_entities = [
+        PanasonicDeviceErrorBinarySensor(mock_coordinator),
+        *(
+            PanasonicRiceCookerBinarySensor(mock_coordinator, bin_desc)
+            for bin_desc in RICE_COOKER_BINARY_SENSORS
+        ),
+    ]
+    for entity in binary_sensor_entities:
+        key = entity.translation_key
+        assert key is not None, f"{entity.__class__.__name__} has no translation_key"
+        for dict_name, d in [("strings", entity_strings), ("ja", ja_strings), ("en", en_strings)]:
+            bin_dict = d.get("binary_sensor", {})
+            assert key in bin_dict, f"Binary sensor translation key '{key}' missing from {dict_name}.json"
+            assert "name" in bin_dict[key], f"Binary sensor '{key}' missing 'name' in {dict_name}.json"
 
     # 2. Switches
     for switch_desc in SWITCHES:

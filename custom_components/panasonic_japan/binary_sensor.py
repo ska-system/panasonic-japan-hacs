@@ -1,11 +1,13 @@
 """Binary sensor platform for Panasonic Japan diagnostics."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
+    BinarySensorEntityDescription,
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -14,7 +16,38 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .coordinator import PanasonicDataUpdateCoordinator
 from .data import PanasonicConfigEntry
 from .entity import PanasonicEntity
-from .utils import is_fridge_eoj
+from .utils import is_fridge_eoj, is_rice_cooker_eoj
+
+
+@dataclass(frozen=True)
+class PanasonicRiceCookerBinarySensorDescription(BinarySensorEntityDescription):
+    """Describe a Panasonic rice cooker binary sensor."""
+
+    status_key: str = ""
+
+
+RICE_COOKER_BINARY_SENSORS: tuple[PanasonicRiceCookerBinarySensorDescription, ...] = (
+    PanasonicRiceCookerBinarySensorDescription(
+        key="rc_not_enough_water",
+        translation_key="rc_not_enough_water",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        icon="mdi:water-alert",
+        status_key="notEnoughWater",
+    ),
+    PanasonicRiceCookerBinarySensorDescription(
+        key="rc_not_enough_rice",
+        translation_key="rc_not_enough_rice",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        icon="mdi:rice",
+        status_key="notEnoughRice",
+    ),
+    PanasonicRiceCookerBinarySensorDescription(
+        key="rc_child_lock",
+        translation_key="rc_child_lock",
+        icon="mdi:lock",
+        status_key="isChildLock",
+    ),
+)
 
 
 async def async_setup_entry(
@@ -25,11 +58,14 @@ async def async_setup_entry(
     """Set up Panasonic Japan binary sensors from a config entry."""
     coordinators = entry.runtime_data.coordinators
 
-    entities = [
-        PanasonicDeviceErrorBinarySensor(coordinator)
-        for coordinator in coordinators.values()
-        if is_fridge_eoj(coordinator.eoj)
-    ]
+    entities: list[BinarySensorEntity] = []
+    for coordinator in coordinators.values():
+        if is_fridge_eoj(coordinator.eoj):
+            entities.append(PanasonicDeviceErrorBinarySensor(coordinator))
+        elif is_rice_cooker_eoj(coordinator.eoj):
+            entities.append(PanasonicDeviceErrorBinarySensor(coordinator))
+            for description in RICE_COOKER_BINARY_SENSORS:
+                entities.append(PanasonicRiceCookerBinarySensor(coordinator, description))
     async_add_entities(entities)
 
 
@@ -86,3 +122,31 @@ class PanasonicDeviceErrorBinarySensor(PanasonicEntity, BinarySensorEntity):
             ],
             "errors": errors,
         }
+
+
+class PanasonicRiceCookerBinarySensor(PanasonicEntity, BinarySensorEntity):
+    """Binary sensor for rice cooker boolean operation status flags."""
+
+    entity_description: PanasonicRiceCookerBinarySensorDescription
+
+    def __init__(
+        self,
+        coordinator: PanasonicDataUpdateCoordinator,
+        description: PanasonicRiceCookerBinarySensorDescription,
+    ) -> None:
+        """Initialize the rice cooker binary sensor."""
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.appliance_id}_{description.key}"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the boolean flag from RCOperationStatusEntity, or None if unavailable."""
+        data = self.coordinator.data or {}
+        op_status = data.get("operation_status")
+        if not isinstance(op_status, dict):
+            op_status = data.get("device_status")
+        if not isinstance(op_status, dict):
+            return None
+        val = op_status.get(self.entity_description.status_key)
+        return bool(val) if val is not None else None

@@ -28,6 +28,7 @@ from custom_components.panasonic_japan.handlers import (
     APIHandlerFactory,
     DefaultApplianceHandler,
     RefrigeratorHandler,
+    RiceCookerHandler,
 )
 from custom_components.panasonic_japan.push import PanasonicPushHandler
 from tests.test_api import MockClientResponse, create_mock_session
@@ -140,13 +141,14 @@ async def test_push_links_only_fridge_in_multi_appliance_entry(
 def test_multi_appliance_handler_factory_and_fixtures(
     user_info_multi_appliance, rc_operation_status_sample, mock_panasonic_api
 ):
-    """Factory creates RefrigeratorHandler for 03B7 and DefaultApplianceHandler for others."""
+    """Factory creates RefrigeratorHandler for 03B7, RiceCookerHandler for 03BB, and Default for others."""
     handlers = {
         app["info"]["applianceId"]: APIHandlerFactory.create(app["eoj"], mock_panasonic_api)
         for app in user_info_multi_appliance["myAppliances"]
     }
     assert isinstance(handlers["fridge_001+abc/def"], RefrigeratorHandler)
-    assert isinstance(handlers["rc_001"], DefaultApplianceHandler)
+    assert isinstance(handlers["rc_001"], RiceCookerHandler)
     assert isinstance(handlers["ac_001"], DefaultApplianceHandler)
     assert isinstance(handlers["dw_001"], DefaultApplianceHandler)
     assert rc_operation_status_sample["status"]["name"] == "standby"
+    assert rc_operation_status_sample["errorInfo"] is None

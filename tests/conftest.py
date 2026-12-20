@@ -44,6 +44,12 @@ def rc_operation_status_sample() -> dict[str, Any]:
 
 
 @pytest.fixture
+def rc_operation_status_error_sample() -> dict[str, Any]:
+    """Sample KAPF rc/devices/properties/operationStatus response with active errorInfo."""
+    return load_fixture_json("rc_operation_status_error.json")
+
+
+@pytest.fixture
 def mock_multi_appliance_entry(user_info_multi_appliance: dict[str, Any]) -> MagicMock:
     """Create a mock ConfigEntry containing multiple appliance types."""
     entry = MagicMock()

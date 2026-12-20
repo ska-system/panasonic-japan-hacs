@@ -173,11 +173,26 @@
       },
       "mac_address": {
         "name": "MAC アドレス"
+      },
+      "rc_operation_status": {
+        "name": "運転状態"
+      },
+      "rc_time": {
+        "name": "残り・予約時刻"
       }
     },
     "binary_sensor": {
       "device_error": {
         "name": "機器エラー"
+      },
+      "rc_not_enough_water": {
+        "name": "水不足"
+      },
+      "rc_not_enough_rice": {
+        "name": "米不足"
+      },
+      "rc_child_lock": {
+        "name": "チャイルドロック"
       }
     },
     "number": {

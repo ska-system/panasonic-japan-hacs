@@ -173,11 +173,26 @@
       },
       "mac_address": {
         "name": "MAC Address"
+      },
+      "rc_operation_status": {
+        "name": "Operation Status"
+      },
+      "rc_time": {
+        "name": "Remaining / Scheduled Time"
       }
     },
     "binary_sensor": {
       "device_error": {
         "name": "Device Error"
+      },
+      "rc_not_enough_water": {
+        "name": "Water Shortage"
+      },
+      "rc_not_enough_rice": {
+        "name": "Rice Shortage"
+      },
+      "rc_child_lock": {
+        "name": "Child Lock"
       }
     },
     "number": {
